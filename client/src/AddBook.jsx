@@ -62,7 +62,7 @@ useEffect(() => {
         Swal.fire({
           icon: 'error',
           title: 'Oops...',
-          text: 'Boi jog korte somoshsha hoyeche!',
+          text: 'Boi jog korte somossha hoyeche!',
         });
       }
     } catch (error) {
@@ -77,10 +77,10 @@ useEffect(() => {
 
   return (
     <div className="bg-white p-6 rounded-lg shadow-md mb-8 max-w-xl mx-auto">
-      <h2 className="text-2xl font-bold mb-4 text-center text-indigo-700">নতন বই যুক্ত করুন</h2>
+      <h2 className="text-2xl font-bold mb-4 text-center text-indigo-700">Add New Book</h2>
       <form onSubmit={handleSubmit} className="space-y-4">
         <div>
-          <label className="block text-gray-700 font-medium mb-1">বইয়ের নাম</label>
+          <label className="block text-gray-700 font-medium mb-1">Book Name</label>
           <input
             type="text"
             name="title"
@@ -93,7 +93,7 @@ useEffect(() => {
         </div>
 
         <div>
-          <label className="block text-gray-700 font-medium mb-1">লেখকের নাম</label>
+          <label className="block text-gray-700 font-medium mb-1">Author Name</label>
           <input
             type="text"
             name="author"
@@ -106,7 +106,7 @@ useEffect(() => {
         </div>
 
         <div>
-          <label className="block text-gray-700 font-medium mb-1">ক্যাটাগরি</label>
+          <label className="block text-gray-700 font-medium mb-1">Category</label>
           <input
             type="text"
             name="category"
@@ -122,7 +122,7 @@ useEffect(() => {
         </div>
 
         <div>
-          <label className="block text-gray-700 font-medium mb-1">কপি সংখ্যা</label>
+          <label className="block text-gray-700 font-medium mb-1">Copies</label>
           <input
             type="number"
             name="copies"

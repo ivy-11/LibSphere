@@ -35,3 +35,25 @@ Content-Type: application/json
   "seatNumber": "A1",
   "bookedBy": "Dipa"
 }
+
+### Borrow a Book (Create Borrow Record)
+POST http://localhost:5000/api/borrow
+Content-Type: application/json
+
+{
+  "bookId": "6adcb59c389e25f6e434a84c",
+  "studentName": "Dipa",
+  "studentEmail": "dipa@gmail.com",
+  "dueDate": "2026-11-15"
+}
+
+### Get All Borrow Records
+GET http://localhost:5000/api/borrow
+
+### Return a Borrowed Book
+PATCH http://localhost:5000/api/borrow/6b043725a517891de85d3ae2/return
+Content-Type: application/json
+
+### Manual Trigger Reminder & Fine Check (For Testing)
+POST http://localhost:5000/api/borrow/run-cron-test
+Content-Type: application/json

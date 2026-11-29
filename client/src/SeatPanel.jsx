@@ -42,6 +42,24 @@ const SeatPanel = () => {
     }
   };
 
+  // handleCancelBooking function
+  const handleCancelBooking = async (seatNum) => {
+    try {
+      const res = await fetch(`http://localhost:5000/api/seats/cancel/${seatNum}`, {
+        method: 'PATCH',
+      });
+      const data = await res.json();
+      if (res.ok) {
+        alert(data.message);
+        fetchSeats(); //Instant UI refresh
+      } else {
+        alert(data.message);
+      }
+    } catch (err) {
+      console.error("Cancel error:", err);
+    }
+  };
+
   if (loading) return <p className="text-center p-4">Loading seats...</p>;
 
   // Sample seats list
@@ -69,25 +87,37 @@ const SeatPanel = () => {
           const isBooked = foundSeat && foundSeat.status === 'Booked';
 
           return (
-            <button
+            <div
               key={seatNum}
-              onClick={() => handleBookSeat(seatNum)}
-              className={`p-4 rounded-lg font-semibold text-white transition-all ${
-                isBooked 
-                  ? 'bg-red-500 hover:bg-red-600 cursor-not-allowed' 
-                  : 'bg-green-500 hover:bg-green-600'
-              }`}
+              className={`p-4 rounded-lg text-white transition-all ${isBooked ? 'bg-red-500' : 'bg-green-500'}`}
             >
-              Seat {seatNum}
-              <div className="text-xs mt-1">
-                {isBooked ? `Booked (${foundSeat.bookedBy})` : 'Available'}
+              <div className="font-bold text-lg">Seat {seatNum}</div>
+              <div className="text-sm mt-1">
+                {isBooked ? `Booked by: ${foundSeat.bookedBy || 'Student'}` : 'Available'}
               </div>
-            </button>
-          );
-        })}
-      </div>
+
+            {/* Jodi booked thake tahole Cancel button, na hole Book button */}
+            {isBooked ? (
+              <button
+                onClick={() => handleCancelBooking(seatNum)}
+                className="mt-3 w-full bg-white text-red-600 font-semibold py-1 px-2 rounded hover:bg-gray-100 text-sm"
+              >
+                Cancel Booking
+              </button>
+            ) : (
+              <button
+                onClick={() => handleBookSeat(seatNum)}
+                className="mt-3 w-full bg-white text-green-600 font-semibold py-1 px-2 rounded hover:bg-gray-100 text-sm"
+              >
+                Book Seat
+              </button>
+            )}
+          </div>
+        );
+      })}
     </div>
-  );
-};
+  </div>
+ );
+ };
 
 export default SeatPanel;

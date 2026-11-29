@@ -6,6 +6,9 @@ import AddBook from './AddBook';
 import { useState, useEffect } from 'react';
 import './App.css';
 
+import FineReminderPreview from './FineReminderPreview';
+import LibraryPassScan from "./LibraryPassScan";
+
 function App() {
   const [books, setBooks] = useState([]);
   // State and Filter Logic 
@@ -15,6 +18,24 @@ function App() {
     book.category.toLowerCase().includes(searchTerm.toLowerCase()) ||
     book.author.toLowerCase().includes(searchTerm.toLowerCase())
   );
+
+const handleResetDemo = async () => {
+    try {
+      const res = await fetch("http://localhost:5000/api/demo/reset", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+      });
+      const data = await res.json();
+      if (res.ok) {
+        alert(data.message || "Demo reset complete!");
+        window.location.reload();
+      } else {
+        alert(data.message || "Reset fail koreche.");
+      }
+    } catch (err) {
+      alert("Backend server-e connect kora jayni.");
+    }
+  };
 
   useEffect(() => {
     fetch('http://localhost:5000/api/books')
@@ -27,14 +48,28 @@ function App() {
     <div className="min-h-screen bg-gray-100 p-6">
       <div className="max-w-7xl mx-auto">
 
+        <div className="flex justify-end mb-4">
+          <button
+            type="button"
+            onClick={handleResetDemo}
+            className="btn btn-sm btn-outline btn-secondary"
+          >
+            Reset Demo
+          </button>
+        </div>
+
         {/* 1.Add Book Form */}
         <AddBook />
 
         {/* Interactive Shelf Map */}
         <ShelfMap />
 
+         <LibraryPassScan />
+
         {/* Seat Management Panel */}
         <SeatPanel />
+
+        <FineReminderPreview />
 
         {/*Search Box UI */} 
         <div className="mb-6 max-w-md mx-auto">

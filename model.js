@@ -54,10 +54,59 @@ const seatSchema = new mongoose.Schema({
   }
 }, { timestamps: true });
 
+//Borrow Schema
+const borrowSchema = new mongoose.Schema(
+  {
+    book: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "Book",
+      required: true,
+    },
+    studentName: {
+      type: String,
+      required: true,
+      trim: true,
+    },
+    studentEmail: {
+      type: String,
+      required: true,
+      trim: true,
+      lowercase: true,
+    },
+    borrowedAt: {
+      type: Date,
+      default: Date.now,
+    },
+    dueDate: {
+      type: Date,
+      required: true,
+    },
+    returnedAt: {
+      type: Date,
+      default: null,
+    },
+    status: {
+      type: String,
+      enum: ["borrowed", "returned", "overdue"],
+      default: "borrowed",
+    },
+    reminderSent: {
+      type: Boolean,
+      default: false,
+    },
+    fineAmount: {
+      type: Number,
+      default: 0,
+    },
+  },
+  { timestamps: true }
+);
+
 // Models
 const Book = mongoose.model('Book', bookSchema);
 const Shelf = mongoose.model('Shelf', shelfSchema);
 const Seat = mongoose.model('Seat', seatSchema);
+const Borrow = mongoose.model("Borrow", borrowSchema);
 
 // Export both models
-module.exports = { Book, Shelf, Seat };
+module.exports = { Book, Shelf, Seat, Borrow };
