@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 
-const API_BASE = 'http://localhost:5000';
+const API_BASE = 'https://libsphere-1.onrender.com';
 
 export default function App() {
   const [members, setMembers] = useState([]);
