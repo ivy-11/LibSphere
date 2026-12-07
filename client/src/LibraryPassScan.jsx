@@ -1,8 +1,10 @@
 import React, { useEffect, useState } from "react";
 
-const SCAN_API_BASE = "http://localhost:5000/api/scan";
+const SCAN_API_BASE = import.meta.env.VITE_API_URL
+  ? `${import.meta.env.VITE_API_URL}/api/scan`
+  : "http://localhost:5000/api/scan";
 
-const SAMPLE_PASSES = [
+const REGISTERED_PASSES = [
   { label: "Dipa • LIB-001", code: "LIB-001" },
   { label: "Rafi • LIB-002", code: "LIB-002" },
   { label: "Nadia • LIB-003", code: "LIB-003" },
@@ -22,7 +24,9 @@ const LibraryPassScan = () => {
       if (!res.ok) return;
       const data = await res.json();
       setInsideCount(data.insideCount ?? 0);
-      setInsidePassCodes(Array.isArray(data.insidePassCodes) ? data.insidePassCodes : []);
+      setInsidePassCodes(
+        Array.isArray(data.insidePassCodes) ? data.insidePassCodes : []
+      );
       setLogs(Array.isArray(data.logs) ? data.logs : []);
     } catch (err) {
       // Backend scan route off thakle UI crash korbe na
@@ -34,9 +38,10 @@ const LibraryPassScan = () => {
   }, []);
 
   const handleScanSubmit = async (codeOverride) => {
-    const codeToSend = (typeof codeOverride === "string" ? codeOverride : passInput).trim();
+    const codeToSend =
+      typeof codeOverride === "string" ? codeOverride : passInput.trim();
     if (!codeToSend) {
-      setStatusBanner("Scan korte ba test korte ekta Pass Code / ID din.");
+      setStatusBanner("Scan korte ba log korte ekta Pass Code / ID din.");
       return;
     }
 
@@ -52,9 +57,11 @@ const LibraryPassScan = () => {
 
       const data = await res.json();
       if (res.ok) {
-        setStatusBanner(data.message || "Scan completed.");
+        setStatusBanner(data.message || "Pass scan recorded.");
         setInsideCount(data.insideCount ?? 0);
-        setInsidePassCodes(Array.isArray(data.insidePassCodes) ? data.insidePassCodes : []);
+        setInsidePassCodes(
+          Array.isArray(data.insidePassCodes) ? data.insidePassCodes : []
+        );
         setLogs(Array.isArray(data.logs) ? data.logs : []);
         if (typeof codeOverride !== "string") {
           setPassInput("");
@@ -72,7 +79,11 @@ const LibraryPassScan = () => {
   const formatTime = (isoString) => {
     if (!isoString) return "";
     const d = new Date(isoString);
-    return d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+    return d.toLocaleTimeString([], {
+      hour: "2-digit",
+      minute: "2-digit",
+      second: "2-digit",
+    });
   };
 
   return (
@@ -83,11 +94,11 @@ const LibraryPassScan = () => {
             Student Pass Entry / Exit Scan
           </h3>
           <p className="text-xs text-gray-500">
-            QR/Barcode scan input ba sample pass diye entry/exit test korun
+            Enter or scan a student pass code to record library entry and exit.
           </p>
         </div>
 
-        <div className="px-3 py-1 rounded-full bg-blue-50 border border-blue-200 text-xs font-semibold text-blue-800">
+        <div className="px-3 py-1 rounded-full bg-blue-50 border border-blue-200 text-xs font-semibold text-blue-700">
           Inside Library: {insideCount}
         </div>
       </div>
@@ -115,10 +126,10 @@ const LibraryPassScan = () => {
         </button>
       </form>
 
-      {/* Quick Test Sample Pass Buttons */}
+      {/* Registered Pass Quick Actions */}
       <div className="flex flex-wrap items-center gap-2 mb-3">
-        <span className="text-xs text-gray-500">Quick Pass:</span>
-        {SAMPLE_PASSES.map((item) => {
+        <span className="text-xs text-gray-500">Registered Passes:</span>
+        {REGISTERED_PASSES.map((item) => {
           const isInside = insidePassCodes.includes(item.code);
           return (
             <button
@@ -126,7 +137,9 @@ const LibraryPassScan = () => {
               type="button"
               onClick={() => handleScanSubmit(item.code)}
               disabled={submitting}
-              className={`btn btn-xs ${isInside ? "btn-warning" : "btn-outline"}`}
+              className={`btn btn-xs ${
+                isInside ? "btn-warning" : "btn-outline"
+              }`}
             >
               {item.label} ({isInside ? "Exit" : "Entry"})
             </button>
@@ -148,7 +161,7 @@ const LibraryPassScan = () => {
 
         {logs.length === 0 ? (
           <p className="text-xs text-gray-400">
-            Ekhono kono scan log nei. Uporer pass diye entry/exit test korun.
+            No entry or exit logs recorded yet. Scan a pass code above to log activity.
           </p>
         ) : (
           <div className="space-y-1.5 max-h-48 overflow-y-auto">
@@ -158,7 +171,9 @@ const LibraryPassScan = () => {
                 className="flex items-center justify-between text-xs px-3 py-2 rounded-lg bg-gray-50 border border-gray-100"
               >
                 <div>
-                  <span className="font-semibold text-gray-800">{entry.studentName}</span>{" "}
+                  <span className="font-semibold text-gray-800">
+                    {entry.studentName}
+                  </span>{" "}
                   <span className="text-gray-500">({entry.passCode})</span>
                 </div>
 
@@ -172,7 +187,9 @@ const LibraryPassScan = () => {
                   >
                     {entry.action}
                   </span>
-                  <span className="text-gray-400">{formatTime(entry.timestamp)}</span>
+                  <span className="text-gray-400">
+                    {formatTime(entry.timestamp)}
+                  </span>
                 </div>
               </div>
             ))}

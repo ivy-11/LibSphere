@@ -17,9 +17,17 @@ const bookSchema = new mongoose.Schema({
         type: Number,
         default: 1
     },
+    bookPrice: {
+    type: Number,
+    default: 0,
+    },
+    couponCost: {
+    type: Number,
+    default: 0,
+    },
     createdAt: {
-        type: Date,
-        default: Date.now
+    type: Date,
+    default: Date.now
     }
 });
 // Shelf Schema
@@ -102,11 +110,43 @@ const borrowSchema = new mongoose.Schema(
   { timestamps: true }
 );
 
+// Student Schema
+const studentSchema = new mongoose.Schema(
+  {
+    name: {
+      type: String,
+      required: true,
+      trim: true,
+    },
+    email: {
+      type: String,
+      trim: true,
+      lowercase: true,
+      unique: true,
+      sparse: true,
+    },
+    department: {
+      type: String,
+      required: true,
+      trim: true,
+      default: 'Computer Science',
+    },
+    readBooks: [
+      {
+        type: mongoose.Schema.Types.ObjectId,
+        ref: 'Book',
+      },
+    ],
+  },
+  { timestamps: true }
+);
+
 // Models
 const Book = mongoose.model('Book', bookSchema);
 const Shelf = mongoose.model('Shelf', shelfSchema);
 const Seat = mongoose.model('Seat', seatSchema);
 const Borrow = mongoose.model("Borrow", borrowSchema);
+const Student = mongoose.model('Student', studentSchema);
 
 // Export both models
-module.exports = { Book, Shelf, Seat, Borrow };
+module.exports = { Book, Shelf, Seat, Borrow, Student };

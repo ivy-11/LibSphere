@@ -4,7 +4,9 @@ import {
   getDueReminderStatus,
 } from "./utils/fineCalculator";
 
-const API_BASE = "http://localhost:5000/api/borrow";
+const API_BASE = import.meta.env.VITE_API_URL
+  ? `${import.meta.env.VITE_API_URL}/api/borrow`
+  : "http://localhost:5000/api/borrow";
 
 const FineReminderPreview = () => {
   const getOffsetDate = (daysFromToday) => {
@@ -72,7 +74,7 @@ const FineReminderPreview = () => {
         );
         await fetchBorrowRecords();
       } else {
-        setBackendBanner(data.message || "Cron test fail koreche.");
+        setBackendBanner(data.message || "Reminder check fail koreche.");
       }
     } catch (err) {
       setBackendBanner("Server-e connect kora jayni.");
@@ -104,9 +106,9 @@ const FineReminderPreview = () => {
     }
   };
 
-  
-
-  const selectedRecord = borrowRecords.find((r) => r._id === selectedBorrowId);
+  const selectedRecord = borrowRecords.find(
+    (r) => r._id === selectedBorrowId
+  );
 
   const simulatedNow = new Date();
   simulatedNow.setDate(simulatedNow.getDate() + simDaysAhead);
@@ -139,7 +141,8 @@ const FineReminderPreview = () => {
       <div className="mb-4 p-3 rounded-lg bg-gray-50 border border-gray-200">
         <div className="flex items-center justify-between gap-2 mb-1.5">
           <label className="text-xs font-semibold text-gray-700">
-            Database Borrow Record ({loadingRecords ? "Loading..." : borrowRecords.length})
+            Database Borrow Record (
+            {loadingRecords ? "Loading..." : borrowRecords.length})
           </label>
           <button
             type="button"
@@ -147,7 +150,7 @@ const FineReminderPreview = () => {
             disabled={cronLoading}
             className="btn btn-xs btn-primary"
           >
-            {cronLoading ? "Running..." : "Run Backend Cron"}
+            {cronLoading ? "Checking..." : "Check Due Reminders"}
           </button>
         </div>
 
@@ -156,39 +159,50 @@ const FineReminderPreview = () => {
           onChange={(e) => handleSelectRecord(e.target.value)}
           className="select select-bordered select-sm w-full"
         >
-          <option value="">-- Manual Date Simulation --</option>
+          <option value="">-- Select Borrow Record or Custom Date --</option>
           {borrowRecords.map((rec) => (
             <option key={rec._id} value={rec._id}>
-              {rec.studentName} — {rec.book?.title || "Book"} ({rec.status} | Fine: ৳
-              {rec.fineAmount ?? 0})
+              {rec.studentName} - {rec.book?.title || "Book"} ({rec.status} |
+              Fine: ৳{rec.fineAmount ?? 0})
             </option>
           ))}
         </select>
 
         {selectedRecord && (
           <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
-          <p className="text-xs text-gray-600">
-            Status: <span className="font-semibold">{selectedRecord.status}</span> | DB
-            Fine: <span className="font-semibold">৳{selectedRecord.fineAmount ?? 0}</span>{" "}
-            | Reminder Sent:{" "}
-            <span className="font-semibold">
-              {selectedRecord.reminderSent ? "Yes" : "No"}
-            </span>
-          </p>
-        
-          {selectedRecord.status !== "returned" && (
+            <p className="text-xs text-gray-600">
+              Status:{" "}
+              <span className="font-semibold">{selectedRecord.status}</span> |
+              DB Fine:{" "}
+              <span className="font-semibold">
+                ৳{selectedRecord.fineAmount ?? 0}
+              </span>{" "}
+              | Reminder Sent:{" "}
+              <span className="font-semibold">
+                {selectedRecord.reminderSent ? "Yes" : "No"}
+              </span>
+            </p>
+
+            {selectedRecord.status !== "returned" && (
               <button
                 type="button"
                 onClick={handleReturnBook}
                 disabled={returnLoading}
-                className="bg-emerald-600 hover:bg-emarald-700 text-white px-2.5 py-1 rounded text-xs font-medium cursor-pointer"
+                className="bg-emerald-600 hover:bg-emerald-700 text-white px-2.5 py-1 rounded text-xs font-medium cursor-pointer disabled:opacity-50"
               >
                 {returnLoading ? "Returning..." : "Return Book"}
               </button>
             )}
           </div>
         )}
-      
+
+        {backendBanner && (
+          <p className="mt-2 text-xs text-indigo-700 font-medium">
+            {backendBanner}
+          </p>
+        )}
+      </div>
+
       {/* Due Date Selector */}
       <div className="mb-4">
         <label className="block text-sm font-medium text-gray-700 mb-1">
@@ -205,10 +219,10 @@ const FineReminderPreview = () => {
         />
       </div>
 
-      {/* Quick Demo Simulation Buttons */}
+      {/* Day Offset Preview Buttons */}
       <div className="mb-4">
         <p className="text-xs text-gray-500 mb-2">
-          Test Timeline (Simulated Offset: +{simDaysAhead} day(s)):
+          Due Schedule Preview (Day Offset: +{simDaysAhead} day(s)):
         </p>
         <div className="flex flex-wrap gap-2">
           {[0, 2, 5, 8, 12].map((dayOffset) => (
@@ -247,18 +261,19 @@ const FineReminderPreview = () => {
         </div>
         <div className="p-2.5 rounded-lg bg-gray-50 border">
           <div className="text-xs text-gray-500">Chargeable</div>
-          <div className="text-base font-bold text-indigo-700">
+          <div className="text-base font-bold text-gray-800">
             {fineInfo.chargeableDays}
           </div>
         </div>
-        <div className="p-2.5 rounded-lg bg-gray-50 border">
-          <div className="text-xs text-gray-500">Total Fine</div>
-          <div className="text-base font-bold text-rose-600">৳{fineInfo.fine}</div>
+        <div className="p-2.5 rounded-lg bg-red-50 border border-red-200">
+          <div className="text-xs text-red-600">Total Fine</div>
+          <div className="text-base font-bold text-red-700">
+            ৳{fineInfo.fine}
+          </div>
         </div>
       </div>
     </div>
-  </div>
   );
-  };
-  
-  export default FineReminderPreview;
+};
+
+export default FineReminderPreview;
