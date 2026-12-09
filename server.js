@@ -280,18 +280,18 @@ app.post('/api/members/:memberId/recharge', async (req, res) => {
 
   member.balance += numericAmount;
 
-  const emailSent = await sendNotificationEmail(
+  sendNotificationEmail(
     member.email,
     `LibSphere ${provider} Recharge Successful (${trxId})`,
     `Hello ${member.name},\n\nYour ${provider} recharge of ${numericAmount} is successful.\nTrxID: ${trxId}\nRegistration Number: ${member.regNumber}\nUpdated Balance: ${member.balance}\n\nRegards,\nLibSphere`
-  );
+  ).catch(() => {});
 
   const alert = addAlert({
     regNumber: member.regNumber,
     type: 'RECHARGE',
     message: `${provider} এর মাধ্যমে ${numericAmount} রিচার্জ সফল হয়েছে। নতুন ব্যালেন্স: ${member.balance}।`,
     trxId,
-    emailSent,
+    emailSent: false,
   });
 
   const { password: _pwd, ...safeMember } = member;
@@ -342,17 +342,17 @@ app.post('/api/borrows', async (req, res) => {
     const shortage = book.couponCost - member.balance;
     const msg = `আপনার পর্যাপ্ত টাকা/কুপন নেই, রিচার্জ করুন। "${book.title}" বই নিতে আরও ${shortage} প্রয়োজন (বর্তমান ব্যালেন্স: ${member.balance}, প্রয়োজন: ${book.couponCost})।`;
 
-    const emailSent = await sendNotificationEmail(
+    sendNotificationEmail(
       member.email,
       `LibSphere Low Balance Alert — Recharge ${shortage} Needed`,
       `Hello ${member.name},\n\nYou tried to borrow "${book.title}" (Cost: ${book.couponCost}), but your current balance is ${member.balance}.\nPlease recharge at least ${shortage} to continue.\n\nRegards,\nLibSphere`
-    );
+    ).catch(() => {});
 
     const alert = addAlert({
       regNumber: member.regNumber,
       type: 'LOW_BALANCE',
       message: msg,
-      emailSent,
+      emailSent: false,
     });
 
     return res.status(400).json({
