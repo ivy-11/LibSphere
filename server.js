@@ -18,6 +18,18 @@ let memberCounter = 1001;
 let borrowCounter = 1;
 let alertCounter = 1;
 
+const LIBRARIAN_ACCOUNT = {
+  id: 'admin-1',
+  regNumber: 'LIB-ADMIN-001',
+  name: 'Head Librarian',
+  email: process.env.LIBRARIAN_EMAIL || 'librarian@libsphere.com',
+  phone: '01700000001',
+  studentId: 'ADMIN-01',
+  password: process.env.LIBRARIAN_PASSWORD || 'admin123',
+  role: 'librarian',
+  balance: 0,
+};
+
 const members = [
   {
     id: 'm-1',
@@ -27,6 +39,7 @@ const members = [
     phone: '01700000000',
     studentId: 'CSE-101',
     password: '1234',
+    role: 'borrower',
     balance: 20,
   },
 ];
@@ -111,7 +124,7 @@ function addAlert({ regNumber, type, message, trxId = null, emailSent = false })
 }
 
 // -------------------------------
-// 3. Initial State Endpoint
+// 3. Initial State & Role-Based Login
 // -------------------------------
 app.get('/api/state', (req, res) => {
   res.json({
@@ -123,6 +136,68 @@ app.get('/api/state', (req, res) => {
   });
 });
 
+app.post('/api/login', (req, res) => {
+  const rawIdentifier = (req.body.identifier || req.body.email || '').trim();
+  const password = req.body.password;
+  const expectedRole = req.body.expectedRole;
+
+  if (!rawIdentifier || !password) {
+    return res.status(400).json({
+      message: 'ইমেইল/Registration Number এবং পাসওয়ার্ড আবশ্যক।',
+    });
+  }
+
+  const normalizedId = rawIdentifier.toLowerCase();
+
+  // Check Librarian login
+  if (
+    normalizedId === LIBRARIAN_ACCOUNT.email.toLowerCase() ||
+    normalizedId === LIBRARIAN_ACCOUNT.regNumber.toLowerCase()
+  ) {
+    if (password !== LIBRARIAN_ACCOUNT.password) {
+      return res.status(401).json({ message: 'ভুল পাসওয়ার্ড দিয়েছেন।' });
+    }
+
+    if (expectedRole && expectedRole !== 'librarian') {
+      return res.status(403).json({
+        message: 'এই অ্যাকাউন্টটি Librarian-এর জন্য। অনুগ্রহ করে Librarian Login ট্যাব ব্যবহার করুন।',
+      });
+    }
+
+    const { password: _pwd, ...safeLibrarian } = LIBRARIAN_ACCOUNT;
+    return res.json({
+      message: 'Librarian হিসেবে লগইন সফল হয়েছে।',
+      user: safeLibrarian,
+    });
+  }
+
+  // Check Borrower login by email or registration number
+  const member = members.find(
+    (m) =>
+      m.email.toLowerCase() === normalizedId ||
+      m.regNumber.toLowerCase() === normalizedId
+  );
+
+  if (!member || member.password !== password) {
+    return res.status(401).json({
+      message: 'ইমেইল/Registration Number অথবা পাসওয়ার্ড সঠিক নয়।',
+    });
+  }
+
+  const memberRole = member.role || 'borrower';
+  if (expectedRole && expectedRole !== memberRole) {
+    return res.status(403).json({
+      message: `এই অ্যাকাউন্টটি ${memberRole}-এর জন্য। অনুগ্রহ করে ${memberRole === 'librarian' ? 'Librarian Login' : 'Borrower Login'} ট্যাব ব্যবহার করুন।`,
+    });
+  }
+
+  const { password: _pwd, ...safeMember } = member;
+  return res.json({
+    message: 'Borrower হিসেবে লগইন সফল হয়েছে।',
+    user: { ...safeMember, role: memberRole },
+  });
+});
+
 // -------------------------------
 // 4. Member Registration & Lookup
 // -------------------------------
@@ -131,7 +206,7 @@ app.post('/api/members/register', (req, res) => {
 
   if (!name || !email || !phone || !studentId || !password) {
     return res.status(400).json({
-      message: 'নাম, ইমেইল, মোবাইল নম্বর, স্টুডেন্ট আইডি এবং পাসওয়ার্ড আবশ্যক।',
+      message: 'নাম, ইমেইল, মোবাইল নম্বর, স্টুডেন্ট আইডি এবং পাসওয়ার্ড আবশ্যক।',
     });
   }
 
@@ -148,6 +223,7 @@ app.post('/api/members/register', (req, res) => {
     phone: phone.trim(),
     studentId: studentId.trim(),
     password,
+    role: 'borrower',
     balance: startBalance,
   };
 
@@ -156,12 +232,14 @@ app.post('/api/members/register', (req, res) => {
   const alert = addAlert({
     regNumber,
     type: 'REGISTRATION',
-    message: `নতুন অ্যাকাউন্ট তৈরি হয়েছে (${newMember.name}, Reg: ${regNumber})। প্রাথমিক ব্যালেন্স: ${startBalance}।`,
+    message: `নতুন অ্যাকাউন্ট তৈরি হয়েছে (${newMember.name}, Reg: ${regNumber})। প্রাথমিক ব্যালেন্স: ${startBalance}।`,
   });
 
+  const { password: _pwd, ...safeMember } = newMember;
+
   res.status(201).json({
-    message: `অ্যাকাউন্ট সফলভাবে তৈরি হয়েছে! আপনার Registration Number: ${regNumber}`,
-    member: newMember,
+    message: `অ্যাকাউন্ট সফলভাবে তৈরি হয়েছে! আপনার Registration Number: ${regNumber}`,
+    member: safeMember,
     alert,
   });
 });
@@ -172,11 +250,12 @@ app.get('/api/members/:regNumber', (req, res) => {
 
   if (!member) {
     return res.status(404).json({
-      message: 'এই Registration Number দিয়ে কোনো মেম্বার পাওয়া যায়নি।',
+      message: 'এই Registration Number দিয়ে কোনো মেম্বার পাওয়া যায়নি।',
     });
   }
 
-  res.json({ member });
+  const { password: _pwd, ...safeMember } = member;
+  res.json({ member: { ...safeMember, role: member.role || 'borrower' } });
 });
 
 // -------------------------------
@@ -193,7 +272,7 @@ app.post('/api/members/:memberId/recharge', async (req, res) => {
 
   const member = members.find((m) => m.id === memberId || m.regNumber === memberId);
   if (!member) {
-    return res.status(404).json({ message: 'মেম্বার খুঁজে পাওয়া যায়নি।' });
+    return res.status(404).json({ message: 'মেম্বার খুঁজে পাওয়া যায়নি।' });
   }
 
   const prefix = provider === 'Nagad' ? 'NG' : 'BK';
@@ -210,15 +289,17 @@ app.post('/api/members/:memberId/recharge', async (req, res) => {
   const alert = addAlert({
     regNumber: member.regNumber,
     type: 'RECHARGE',
-    message: `${provider} এর মাধ্যমে ${numericAmount} রিচার্জ সফল হয়েছে। নতুন ব্যালেন্স: ${member.balance}।`,
+    message: `${provider} এর মাধ্যমে ${numericAmount} রিচার্জ সফল হয়েছে। নতুন ব্যালেন্স: ${member.balance}।`,
     trxId,
     emailSent,
   });
 
+  const { password: _pwd, ...safeMember } = member;
+
   res.json({
-    message: `রিচার্জ সফল হয়েছে! TrxID: ${trxId}`,
+    message: `রিচার্জ সফল হয়েছে! TrxID: ${trxId}`,
     trxId,
-    member,
+    member: { ...safeMember, role: member.role || 'borrower' },
     alert,
   });
 });
@@ -245,7 +326,7 @@ app.post('/api/borrows', async (req, res) => {
 
   const book = books.find((b) => b.id === bookId);
   if (!book) {
-    return res.status(404).json({ message: 'বইটি খুঁজে পাওয়া যায়নি।' });
+    return res.status(404).json({ message: 'বইটি খুঁজে পাওয়া যায়নি।' });
   }
 
   if (book.copies <= 0) {
@@ -254,9 +335,12 @@ app.post('/api/borrows', async (req, res) => {
     });
   }
 
+  const { password: _pwd, ...safeMember } = member;
+  const formattedMember = { ...safeMember, role: member.role || 'borrower' };
+
   if (member.balance < book.couponCost) {
     const shortage = book.couponCost - member.balance;
-    const msg = `আপনার পর্যাপ্ত টাকা/কুপন নেই, রিচার্জ করুন। "${book.title}" বই নিতে আরও ${shortage} প্রয়োজন (বর্তমান ব্যালেন্স: ${member.balance}, প্রয়োজন: ${book.couponCost})।`;
+    const msg = `আপনার পর্যাপ্ত টাকা/কুপন নেই, রিচার্জ করুন। "${book.title}" বই নিতে আরও ${shortage} প্রয়োজন (বর্তমান ব্যালেন্স: ${member.balance}, প্রয়োজন: ${book.couponCost})।`;
 
     const emailSent = await sendNotificationEmail(
       member.email,
@@ -277,7 +361,7 @@ app.post('/api/borrows', async (req, res) => {
       shortage,
       requiredCost: book.couponCost,
       currentBalance: member.balance,
-      member,
+      member: formattedMember,
       alert,
     });
   }
@@ -312,13 +396,13 @@ app.post('/api/borrows', async (req, res) => {
   const alert = addAlert({
     regNumber: member.regNumber,
     type: 'BORROW',
-    message: `"${book.title}" বইটি ${borrowDays} দিনের জন্য নেওয়া হয়েছে। বাকি ব্যালেন্স: ${member.balance}।`,
+    message: `"${book.title}" বইটি ${borrowDays} দিনের জন্য নেওয়া হয়েছে। বাকি ব্যালেন্স: ${member.balance}।`,
   });
 
   res.status(201).json({
-    message: `"${book.title}" বইটি সফলভাবে রেজিস্টার/borrow করা হয়েছে (${borrowDays} দিনের জন্য)।`,
+    message: `"${book.title}" বইটি সফলভাবে রেজিস্টার/borrow করা হয়েছে (${borrowDays} দিনের জন্য)।`,
     borrow: record,
-    member,
+    member: { ...formattedMember, balance: member.balance },
     book,
     alert,
   });
@@ -332,11 +416,11 @@ app.post('/api/borrows/:borrowId/return', (req, res) => {
   const record = borrows.find((b) => b.id === borrowId);
 
   if (!record) {
-    return res.status(404).json({ message: 'Borrow রেকর্ড পাওয়া যায়নি।' });
+    return res.status(404).json({ message: 'Borrow রেকর্ড পাওয়া যায়নি।' });
   }
 
   if (record.status === 'RETURNED') {
-    return res.status(400).json({ message: 'এই বইটি ইতিমধ্যে রিটার্ন করা হয়েছে।' });
+    return res.status(400).json({ message: 'এই বইটি ইতিমধ্যে রিটার্ন করা হয়েছে।' });
   }
 
   const now = new Date();
@@ -359,15 +443,15 @@ app.post('/api/borrows/:borrowId/return', (req, res) => {
     type: fine > 0 ? 'RETURN_FINE' : 'RETURN',
     message:
       fine > 0
-        ? `"${record.bookTitle}" বইটি ${lateDays} দিন দেরিতে রিটার্ন করা হয়েছে। ফাইন: ${fine}।`
-        : `"${record.bookTitle}" বইটি সময়মতো রিটার্ন করা হয়েছে। কোনো ফাইন নেই।`,
+        ? `"${record.bookTitle}" বইটি ${lateDays} দিন দেরিতে রিটার্ন করা হয়েছে। ফাইন: ${fine}।`
+        : `"${record.bookTitle}" বইটি সময়মতো রিটার্ন করা হয়েছে। কোনো ফাইন নেই।`,
   });
 
   res.json({
     message:
       fine > 0
-        ? `বই রিটার্ন হয়েছে। ${lateDays} দিন বিলম্বের জন্য ফাইন: ${fine}।`
-        : 'বইটি সফলভাবে রিটার্ন করা হয়েছে।',
+        ? `বই রিটার্ন হয়েছে। ${lateDays} দিন বিলম্বের জন্য ফাইন: ${fine}।`
+        : 'বইটি সফলভাবে রিটার্ন করা হয়েছে।',
     borrow: record,
     book,
     alert,
